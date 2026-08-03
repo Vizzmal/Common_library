@@ -318,7 +318,13 @@ static void* rbusValueChange_pollingThreadFunc(void *userData)
 
             if(val)
             {
-                if(strcmp(rec->value, val[0]->parameterValue) != 0)
+                bool changed = false;
+                changed = ((!rec->value) != (!val[0]->parameterValue)) ||
+                          (rec->value &&
+                           val[0]->parameterValue &&
+                           strcmp(rec->value, val[0]->parameterValue) != 0);
+
+                if(changed)
                 {
                     int filterResult = -1;
                     bool publish = true;
@@ -345,7 +351,14 @@ static void* rbusValueChange_pollingThreadFunc(void *userData)
 
                     /*update the record's property with new value*/
                     free(rec->value);
-                    rec->value = strdup(val[0]->parameterValue);
+                    if(val[0]->parameterValue)
+                    {
+                        rec->value = strdup(val[0]->parameterValue);
+                    }
+                    else
+                    {
+                        rec->value = NULL;
+                    }
                 }
                 else
                 {
@@ -422,7 +435,10 @@ int Ccsp_RbusValueChange_Subscribe(
         val = rbusValueChange_GetParameterValue(rec);
         if(val)
         {
-            rec->value = strdup(val[0]->parameterValue);
+            if(val[0]->parameterValue)
+            {
+                rec->value = strdup(val[0]->parameterValue);
+            }
             free_parameterValStruct_t(rec->handle, 1, val);
         }
 
